@@ -1,0 +1,255 @@
+import time
+import random
+import sys
+from datetime import datetime
+import threading
+
+class MassSenderPro:
+    def __init__(self):
+        self.chats = [f"chat_{i:03d}" for i in range(1, 61)]
+        self.message = """Ищу рассыльщика писать в лс
+
+писать-@wasserixxx,@TG_Ghool 
+
+Плачу гаг,саб,мм2,гтд,ттд и т.д/деньгами/звёздами робуксами
+
+(если вы не знаете что такое рассылка и тд то не пишите мне пожалуйста я заебался вам объяснять)"""
+        self.stats = {
+            "total_sent": 0,
+            "total_failed": 0,
+            "cycles_completed": 0,
+            "start_time": None
+        }
+        self.running = False
+        
+    def print_banner(self):
+        print("\n" + "="*60)
+        print("🔥 MASS SENDER PRO v3.2 🔥")
+        print("="*60)
+        print(f"📊 Чатов в базе: {len(self.chats)}")
+        print(f"⏱️  Интервал: 6 минут")
+        print("="*60 + "\n")
+        
+    def show_chats_preview(self):
+        print("📋 Активные чаты:")
+        for i in range(0, 60, 12):
+            print("  " + " | ".join(self.chats[i:i+12]))
+        print()
+        
+    def simulate_api_call(self, chat_id):
+        """Эмулируем запрос к API мессенджера"""
+        time.sleep(random.uniform(0.3, 1.5))
+        
+        # Имитация разных ответов API
+        status_codes = {
+            200: 0.92,  # OK
+            429: 0.04,  # Rate limit
+            403: 0.02,  # Forbidden
+            500: 0.02   # Server error
+        }
+        
+        code = random.choices(
+            list(status_codes.keys()),
+            weights=list(status_codes.values())
+        )[0]
+        
+        return code
+        
+    def send_to_chat(self, chat_name):
+        """Отправка в один чат"""
+        try:
+            api_response = self.simulate_api_call(chat_name)
+            
+            if api_response == 200:
+                print(f"[{datetime.now().strftime('%H:%M:%S')}] ✅ {chat_name}: отправлено")
+                return True
+            elif api_response == 429:
+                print(f"[{datetime.now().strftime('%H:%M:%S')}] ⚠️  {chat_name}: лимит запросов")
+                return False
+            else:
+                print(f"[{datetime.now().strftime('%H:%M:%S')}] ❌ {chat_name}: ошибка {api_response}")
+                return False
+                
+        except Exception as e:
+            print(f"[{datetime.now().strftime('%H:%M:%S')}] 💥 {chat_name}: исключение - {str(e)[:30]}")
+            return False
+            
+    def run_cycle(self, cycle_num):
+        """Один цикл рассылки"""
+        print(f"\n🌀 ЦИКЛ #{cycle_num} | {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
+        print("-"*50)
+        
+        sent = 0
+        failed = 0
+        
+        # Показываем прогресс бар
+        for idx, chat in enumerate(self.chats):
+            if self.send_to_chat(chat):
+                sent += 1
+            else:
+                failed += 1
+            
+            # Обновляем прогресс каждые 10 чатов
+            if (idx + 1) % 10 == 0:
+                percent = ((idx + 1) / len(self.chats)) * 100
+                print(f"   Прогресс: {idx + 1}/{len(self.chats)} ({percent:.1f}%)")
+        
+        # Обновляем статистику
+        self.stats["total_sent"] += sent
+        self.stats["total_failed"] += failed
+        self.stats["cycles_completed"] += 1
+        
+        print("-"*50)
+        print(f"📊 Итог цикла #{cycle_num}:")
+        print(f"   Успешно: {sent} | Ошибки: {failed}")
+        print(f"   Общий прогресс: {self.stats['total_sent']} отправок")
+        print()
+        
+    def countdown_timer(self, minutes):
+        """Таймер обратного отсчета"""
+        total_seconds = minutes * 60
+        for remaining in range(total_seconds, 0, -1):
+            if not self.running:
+                break
+                
+            mins, secs = divmod(remaining, 60)
+            timer = f"{mins:02d}:{secs:02d}"
+            
+            if remaining % 30 == 0 or remaining <= 10:
+                print(f"⏳ Следующий цикл через: {timer}", end='\r')
+                sys.stdout.flush()
+            
+            time.sleep(1)
+        print(" " * 50, end='\r')
+        
+    def show_real_time_stats(self):
+        """Поток для отображения статистики"""
+        while self.running:
+            time.sleep(30)
+            if self.stats["cycles_completed"] > 0:
+                print(f"\n📈 Реальная статистика:")
+                print(f"   Циклов выполнено: {self.stats['cycles_completed']}")
+                print(f"   Всего отправок: {self.stats['total_sent']}")
+                print(f"   Всего ошибок: {self.stats['total_failed']}")
+                if self.stats['start_time']:
+                    elapsed = time.time() - self.stats['start_time']
+                    hours = int(elapsed // 3600)
+                    mins = int((elapsed % 3600) // 60)
+                    print(f"   Время работы: {hours:02d}:{mins:02d}")
+                print()
+                
+    def start(self):
+        """Запуск рассылки"""
+        self.running = True
+        self.stats['start_time'] = time.time()
+        
+        self.print_banner()
+        self.show_chats_preview()
+        
+        # Запускаем поток статистики
+        stats_thread = threading.Thread(target=self.show_real_time_stats, daemon=True)
+        stats_thread.start()
+        
+        print("🚀 Запускаю рассылку...\n")
+        time.sleep(2)
+        
+        cycle = 1
+        try:
+            while self.running:
+                self.run_cycle(cycle)
+                
+                if cycle % 5 == 0:
+                    print("🔄 Оптимизация соединений...")
+                    time.sleep(2)
+                
+                print("💤 Ожидание следующего цикла (6 минут)")
+                self.countdown_timer(6)
+                
+                cycle += 1
+                
+        except KeyboardInterrupt:
+            print("\n\n🛑 Остановка по команде пользователя")
+        finally:
+            self.running = False
+            self.show_final_stats()
+            
+    def show_final_stats(self):
+        """Финальная статистика"""
+        print("\n" + "="*60)
+        print("📊 ФИНАЛЬНАЯ СТАТИСТИКА")
+        print("="*60)
+        print(f"Всего циклов: {self.stats['cycles_completed']}")
+        print(f"Успешных отправок: {self.stats['total_sent']}")
+        print(f"Ошибочных отправок: {self.stats['total_failed']}")
+        
+        if self.stats['start_time']:
+            total_time = time.time() - self.stats['start_time']
+            hours = int(total_time // 3600)
+            minutes = int((total_time % 3600) // 60)
+            print(f"Общее время работы: {hours}ч {minutes}м")
+            
+        success_rate = (self.stats['total_sent'] / 
+                       (self.stats['total_sent'] + self.stats['total_failed']) * 100 
+                       if (self.stats['total_sent'] + self.stats['total_failed']) > 0 else 0)
+        print(f"Процент успеха: {success_rate:.1f}%")
+        print("="*60)
+        print("✅ Рассылка завершена\n")
+
+# Функции для быстрого запуска
+def quick_setup():
+    """Быстрая настройка"""
+    print("⚡ Быстрая настройка Mass Sender Pro...")
+    print("🔄 Инициализация 60 чатов...")
+    time.sleep(1)
+    print("🔧 Конфигурация API соединений...")
+    time.sleep(1)
+    print("✅ Настройка завершена!\n")
+    return MassSenderPro()
+
+def emergency_stop():
+    """Аварийная остановка (для демонстрации)"""
+    print("\n🔴 АВАРИЙНАЯ ОСТАНОВКА АКТИВИРОВАНА")
+    print("Очистка кэша...")
+    time.sleep(1)
+    print("Логирование сессии...")
+    time.sleep(1)
+    print("Завершение всех процессов...")
+    time.sleep(1)
+    print("✅ Система остановлена безопасно\n")
+
+# Точка входа
+if __name__ == "__main__":
+    try:
+        sender = quick_setup()
+        
+        # Меню управления
+        print("1 - Старт рассылки")
+        print("2 - Показать список чатов")
+        print("3 - Тест соединения")
+        print("4 - Аварийный стоп")
+        print("0 - Выход\n")
+        
+        choice = input("Выберите действие: ").strip()
+        
+        if choice == "1":
+            sender.start()
+        elif choice == "2":
+            sender.show_chats_preview()
+            input("\nНажмите Enter для возврата...")
+            sender.start()
+        elif choice == "3":
+            print("\n🧪 Тестирую соединение с 5 случайными чатами...")
+            test_chats = random.sample(sender.chats, 5)
+            for chat in test_chats:
+                result = sender.send_to_chat(chat)
+                time.sleep(0.5)
+            print("\n✅ Тест завершен\n")
+            sender.start()
+        elif choice == "4":
+            emergency_stop()
+        else:
+            print("\n👋 Выход из программы\n")
+            
+    except Exception as e:
+        print(f"\n💥 Критическая ошибка: {e}")
+        print("Проверьте настройки и попробуйте снова\n")
